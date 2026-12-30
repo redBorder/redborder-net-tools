@@ -34,6 +34,8 @@ require 'yaml'
 CONFIG_FILE      = '/etc/redborder-net-tools/config.yml'
 POLL_INTERVAL    = 5   # seconds between polls
 MAX_OUTPUT_BYTES = 65_535
+MANAGER_TLS_DIR  = '/etc/redborder/manager-tls'
+SYSTEM_CAS       = '/etc/pki/tls/certs/ca-bundle.crt'
 
 ALLOWED_TOOLS = %w[ping ping6 traceroute traceroute6 tcpdump dig snmpget snmpbulkwalk timeout].freeze
 
@@ -70,7 +72,15 @@ pending_path = "/api/v1/net_tools/pending?sensor_uuid=#{URI.encode_www_form_comp
 def build_http(uri, timeout: 15)
   http             = Net::HTTP.new(uri.host, uri.port)
   http.use_ssl     = uri.scheme == 'https'
-  http.verify_mode = OpenSSL::SSL::VERIFY_NONE if http.use_ssl?
+  if http.use_ssl?
+    # Chef creates the file when the certificate of the manager is valid
+    if File.exist?("#{MANAGER_TLS_DIR}/#{uri.host}")
+      http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+      http.ca_file     = SYSTEM_CAS
+    else
+      http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+    end
+  end
   http.open_timeout = timeout
   http.read_timeout = timeout
   http

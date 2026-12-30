@@ -13,6 +13,8 @@ MANAGER_URL="https://webui.redborder.cluster"
 SENSOR_UUID="<proxy-sensor-uuid>"
 ```
 
+The certificate of the manager is verified against the CAs of the system once `/etc/redborder/manager-tls/<host of the manager>` exists. `cookbook-rb-common` creates that file when the certificate is valid.
+
 ## License
 
 AFFERO GENERAL PUBLIC LICENSE, Version 3
